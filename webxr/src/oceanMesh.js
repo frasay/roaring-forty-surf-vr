@@ -327,11 +327,11 @@ export class OceanMesh {
 
     let ptr = 0;
     for (let iz = 0; iz <= n; iz++) {
-      const tz = (iz / n - 0.5) * 2.0;
-      const z = (0.26 * tz + 0.74 * tz * tz * tz) * this.halfExtent;
+      const tz = (iz / n) * 2.0 - 1.0;
+      const z = Math.sign(tz) * Math.pow(Math.abs(tz), 1.85) * this.halfExtent;
       for (let ix = 0; ix <= n; ix++) {
-        const tx = (ix / n - 0.5) * 2.0;
-        const x = (0.26 * tx + 0.74 * tx * tx * tx) * this.halfExtent;
+        const tx = (ix / n) * 2.0 - 1.0;
+        const x = Math.sign(tx) * Math.pow(Math.abs(tx), 1.85) * this.halfExtent;
         positions[ptr++] = x;
         positions[ptr++] = 0.0;
         positions[ptr++] = z;
