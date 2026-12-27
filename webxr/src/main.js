@@ -15,7 +15,7 @@ initAnalytics();
 
 const settings = new GameSettings();
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe0c9a8);
+scene.background = new THREE.Color(0xd2c8b8);
 
 const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.05, 620);
 
@@ -27,7 +27,7 @@ renderer.xr.enabled = true;
 renderer.xr.setReferenceSpaceType('local-floor');
 document.body.appendChild(renderer.domElement);
 
-// Build synchronized late-afternoon Canterbury Nor'wester Gold Jacks Point Timaru barrel world
+// Build synchronized storm-cleared Catlins Southland 46°S Southern Ocean world
 const waveField = new WaveField(settings);
 const oceanMesh = new OceanMesh(waveField, settings);
 const coastalEnv = new CoastalEnvironment(waveField, settings);
@@ -44,7 +44,7 @@ scene.add(xrRig.originGroup);
 
 // Wire feedback hooks
 supBoard.onWaveCaught = () => {
-  boardHud.showToast('JACKS POINT! STALL LEFT TRIGGER TO TUCK INTO THE BARREL ->', 2.6);
+  boardHud.showToast('CATLINS BOMBORA! RIDE THE SOUTHERN OCEAN CURRENT ->', 2.4);
   xrRig.pulseBothHaptics(0.42, 90);
   coastalAudio.triggerSplash(0.75);
   trackEvent('wave_caught', {
@@ -54,7 +54,7 @@ supBoard.onWaveCaught = () => {
   });
 };
 supBoard.onWipedOut = (reason = 'wave') => {
-  boardHud.showToast('WIPEOUT — PADDLING BACK OUT TO JACKS POINT...', 1.8);
+  boardHud.showToast('WIPEOUT — PADDLING BACK OUT TO THE BOMBORA...', 1.8);
   xrRig.pulseBothHaptics(0.72, 175);
   coastalAudio.triggerSplash(0.95);
   trackEvent('wipeout', {
@@ -64,7 +64,7 @@ supBoard.onWipedOut = (reason = 'wave') => {
   });
 };
 supBoard.onReset = () => {
-  boardHud.showToast('OUT BACK AT JACKS POINT — TIMARU, SOUTH ISLAND NZ', 2.2);
+  boardHud.showToast('OUT BACK AT THE CATLINS — 46°S SOUTHERN OCEAN', 2.2);
 };
 supBoard.onBuoyBounce = (impactSpeed = 4.0) => {
   const strength = Math.min(1.0, Math.max(0.75, impactSpeed / 6.0));
@@ -74,7 +74,7 @@ supBoard.onBuoyBounce = (impactSpeed = 4.0) => {
   boardHud.showToast('THUD! BOUNCED OFF THE CHANNEL BUOY', 1.6);
 };
 
-boardHud.showToast('ROARING FORTY · JACKS POINT, TIMARU · GLASSY BARREL', 4.0);
+boardHud.showToast('ROARING FORTY · THE CATLINS, SOUTHLAND 46°S', 4.0);
 
 // --- Landing Overlay, Song/Custom Audio & WebXR Session Management ---
 const overlay = document.getElementById('overlay');
@@ -191,7 +191,7 @@ async function startVRSession() {
     overlay.classList.add('hidden');
     floatingBar.classList.remove('visible');
     if (touchControls) touchControls.classList.remove('visible');
-    boardHud.showToast('ROARING FORTY · JACKS POINT, TIMARU · GLASSY BARREL', 4.2);
+    boardHud.showToast('ROARING FORTY · THE CATLINS, SOUTHLAND 46°S', 4.2);
     trackEvent('vr_session_start', { wave_preset: settings.getWavePresetName() });
     session.addEventListener('end', () => {
       overlay.classList.remove('hidden');

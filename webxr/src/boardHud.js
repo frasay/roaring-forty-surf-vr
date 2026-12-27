@@ -152,7 +152,7 @@ export class BoardHud {
       `Point Peel:     ${breakStr}`,
       `Arm Carve Sens: ${carveStr}`,
       `Horizon Tilt:   ${tiltStr}`,
-      `Kiwi Acoustic:  ${songStr}`,
+      `Kiwi Roots Dub: ${songStr}`,
       `Master Sound:   ${soundStr}`,
       `Board Quiver:   ${this.settings.getBoardSpec ? this.settings.getBoardSpec().shortName : 'Default'}`,
       'Close Menu',
@@ -198,11 +198,11 @@ export class BoardHud {
       ? ' [STALL]'
       : (this.supBoard.trimInput > 0.15
         ? ' [TRIM]'
-        : (this.supBoard.pumpBoost > 0.35 ? ' [TUBE+]' : ''));
+        : (this.supBoard.pumpBoost > 0.35 ? ' [SWEEP+]' : ''));
 
     ctx.textAlign = 'center';
     ctx.font = 'bold 26px monospace';
-    ctx.fillStyle = (this.settings.rideState === 'GREEN ROOM!' || this.settings.rideState === 'CARVING') ? '#1a5c54' : '#12363c';
+    ctx.fillStyle = (this.settings.rideState === 'CHARGING!' || this.settings.rideState === 'CARVING') ? '#1a5c54' : '#12363c';
     ctx.fillText(`${this.settings.rideState}   ${kmh} km/h${stallTrimTag}`, 256, 42);
 
     const cx = 256;

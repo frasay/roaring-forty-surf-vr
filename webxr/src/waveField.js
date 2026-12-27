@@ -20,31 +20,33 @@ function posMod(a, m) {
 export const NUM_SET_WAVES = 4;
 
 /**
- * Roaring Forty — Jacks Point, Timaru (South Island NZ) Glassy Hollow Point Break:
- * - Deep Southern Ocean (16m) surging sharply onto a dark South Canterbury basalt boulder reef (1.15m)
- * - Concave offshore-groomed right-hand point peel supporting a dedicated parametric 3D glass barrel arch
- * - Bit-for-bit parity with OCEAN_VERTEX_SHADER, OCEAN_FRAGMENT_SHADER, and the 3D barrel arch geometry
+ * Roaring Forty — The Catlins Coast, Southland NZ (46.6°S):
+ * 100% unified Southern Ocean heightfield sculpted purely by ocean floor, wind & currents:
+ * - Outer Submerged Basalt Bombora (dz ~ 26m) jacks the heavy Southern Ocean groundswell up into a steep wall
+ * - Mid-Reef Sweeping Longshore Current Channel (dz ~ 95m) carries genuine lateral sweep speed down the point
+ * - Fast Inside Bull-Kelp Reef Wall (dz ~ 135m..248m) reforms into a crisp, glassy carving runway
+ * - Bit-for-bit parity with OCEAN_VERTEX_SHADER & OCEAN_FRAGMENT_SHADER
  */
 export class WaveField {
   constructor(settings) {
     this.settings = settings;
     this.simTime = 8.6;
 
-    this.baseWaveHeight = 2.90;
-    this.waveSpeed = 6.10;
-    this.setPeriod = 64.0;
-    this.waveSpacing = 13.4;
-    this.zSpawn = -86.0;
-    this.zFadeOut = 232.0;
+    this.baseWaveHeight = 3.10;
+    this.waveSpeed = 6.20;
+    this.setPeriod = 66.0;
+    this.waveSpacing = 13.8;
+    this.zSpawn = -88.0;
+    this.zFadeOut = 248.0;
 
     this.reefOriginX = 24.0;
     this.reefOriginZ = -14.0;
-    this.reefSlope = 0.66;
+    this.reefSlope = 0.67;
 
-    // Offshore Canterbury nor'wester-groomed 3-swell Southern Ocean corduroy
-    this.swellAmp1 = 0.18;
-    this.swellAmp2 = 0.10;
-    this.swellAmp3 = 0.055;
+    // Raw Roaring Forties 3-component Southern Ocean cross-swell & wind-groomed corduroy
+    this.swellAmp1 = 0.22;
+    this.swellAmp2 = 0.13;
+    this.swellAmp3 = 0.075;
 
     this._uniforms = null;
     if (this.settings) {
@@ -61,7 +63,7 @@ export class WaveField {
   }
 
   get steepness() {
-    return this.settings && this.settings.getWaveSteepness ? this.settings.getWaveSteepness() : 1.18;
+    return this.settings && this.settings.getWaveSteepness ? this.settings.getWaveSteepness() : 1.16;
   }
 
   bindUniforms(uniforms) {
@@ -95,80 +97,37 @@ export class WaveField {
     }
   }
 
-  _jacksPointState(z) {
+  _catlinsFloorState(z) {
     const dz = z - this.reefOriginZ;
-    // Concave basalt reef ledge that bows gently into the Southern Ocean bay for long hollow tubes
-    const dzNorm = clamp(dz / 215.0, 0.0, 1.2);
-    const reefBend = 14.0 * dzNorm * dzNorm;
-    const hollowShelf = Math.exp(-Math.pow((dz - 65.0) / 52.0, 2.0));
-    const bxPeel = (this.reefOriginX - 5.0) - dz / this.reefSlope - reefBend;
-    return { dz, hollowShelf, bxPeel };
+    // 1. Outer submerged basalt bombora peak (jacks up heavy Southern Ocean swell)
+    const bombora = Math.exp(-Math.pow((dz - 26.0) / 28.0, 2.0));
+    // 2. Deeper mid-reef sweeping current channel (fast lateral current carry)
+    const currentChannel = Math.exp(-Math.pow((dz - 98.0) / 32.0, 2.0));
+    // 3. Shallow inside bull-kelp basalt reef wall (fast racing finish)
+    const insideKelpWall = smoothstep(126.0, 174.0, dz);
+    const bxPeel =
+      (this.reefOriginX - 5.0) -
+      dz / this.reefSlope +
+      6.5 * bombora +
+      9.0 * currentChannel -
+      13.0 * insideKelpWall;
+    return { dz, bombora, currentChannel, insideKelpWall, bxPeel };
   }
 
   /**
-   * South Island dark basalt boulder reef depth (meters):
-   * Deep Southern Ocean (16.0m) -> sharp dark basalt reef shelf (1.15m).
+   * Catlins Southland basalt bombora -> current channel -> inside bull-kelp reef depth (meters).
    */
   sampleReefDepth(worldX, worldZ) {
     const bx = worldX * this.breakDirection;
-    const { dz, hollowShelf, bxPeel } = this._jacksPointState(worldZ);
+    const { dz, bombora, currentChannel, insideKelpWall, bxPeel } = this._catlinsFloorState(worldZ);
     const across = bx - bxPeel;
-    const shelfMask = smoothstep(-22.0, 9.0, across) * smoothstep(-26.0, 14.0, dz);
-    const baseDepth = lerp(16.0, 1.30, shelfMask);
-    return clamp(baseDepth - hollowShelf * 0.18 * shelfMask, 1.10, 16.5);
-  }
-
-  /**
-   * Returns active wave barrel parameters for both the 3D parametric glass tube mesh
-   * and SupBoard's green-room barrel detection.
-   */
-  getActiveBarrelWaves(t = this.simTime) {
-    const bdir = this.breakDirection;
-    const effHeight = this.baseWaveHeight * this.heightScale;
-    const waves = [];
-    for (let i = 0; i < NUM_SET_WAVES; i++) {
-      const age = posMod(t - i * this.waveSpacing, this.setPeriod);
-      const zCrest = this.zSpawn + age * this.waveSpeed;
-      const entryEnv = smoothstep(this.zSpawn + 6.0, this.zSpawn + 24.0, zCrest);
-      const exitEnv = 1.0 - smoothstep(this.zFadeOut - 34.0, this.zFadeOut, zCrest);
-      const lifeEnv = entryEnv * exitEnv;
-      const { dz, hollowShelf, bxPeel } = this._jacksPointState(zCrest);
-      const shoal = smoothstep(-22.0, 16.0, dz);
-      const env = lifeEnv * shoal;
-      if (env > 0.12 && zCrest > -24.0 && zCrest < this.zFadeOut - 10.0) {
-        const tubeHeight = effHeight * env * (1.0 + 0.12 * hollowShelf);
-        waves.push({
-          index: i,
-          zCrest,
-          bxPeel,
-          peelX: bxPeel * bdir,
-          bdir,
-          env,
-          tubeHeight,
-          hollowShelf,
-        });
-      }
-    }
-    return waves;
-  }
-
-  /**
-   * Checks whether a board at (worldX, worldZ) is tucked inside the glowing green room
-   * underneath the overarching parametric barrel lip.
-   */
-  sampleBarrelZone(worldX, worldZ, t = this.simTime) {
-    const bdir = this.breakDirection;
-    const bx = worldX * bdir;
-    const waves = this.getActiveBarrelWaves(t);
-    for (const w of waves) {
-      const p = bx - w.bxPeel; // p > 0 is behind the pitching lip (inside the tube!)
-      const dz = worldZ - w.zCrest;
-      const tubeReach = clamp(w.tubeHeight * 1.42, 2.6, 6.2);
-      if (p > -1.5 && p < 22.0 && dz > -0.8 && dz < tubeReach) {
-        return { inBarrel: true, barrelDepth: clamp((p + 1.5) / 14.0, 0.0, 1.0), wave: w };
-      }
-    }
-    return { inBarrel: false, barrelDepth: 0.0, wave: null };
+    const shelfMask = smoothstep(-26.0, 11.0, across) * smoothstep(-28.0, 16.0, dz);
+    const baseDepth = lerp(16.5, 1.55, shelfMask);
+    return clamp(
+      baseDepth - bombora * 0.35 * shelfMask + currentChannel * 2.6 * shelfMask - insideKelpWall * 0.25 * shelfMask,
+      1.15,
+      17.0
+    );
   }
 
   evaluateRaw(worldX, worldZ, t = this.simTime) {
@@ -176,11 +135,11 @@ export class WaveField {
     const bx = worldX * bdir;
     const effHeight = this.baseWaveHeight * this.heightScale;
     const steep = this.steepness;
-    const sizeStretch = clamp(effHeight / 2.8, 0.78, 1.78);
+    const sizeStretch = clamp(effHeight / 2.9, 0.78, 1.82);
 
-    const ph1 = worldZ * 0.088 + bx * 0.020 - t * 0.78;
-    const ph2 = worldZ * 0.158 - bx * 0.068 - t * 1.12;
-    const ph3 = worldZ * 0.246 + bx * 0.112 + t * 1.40;
+    const ph1 = worldZ * 0.086 + bx * 0.024 - t * 0.80;
+    const ph2 = worldZ * 0.158 - bx * 0.074 - t * 1.16;
+    const ph3 = worldZ * 0.248 + bx * 0.122 + t * 1.46;
     let h =
       Math.sin(ph1) * this.swellAmp1 +
       Math.sin(ph2) * this.swellAmp2 +
@@ -193,54 +152,56 @@ export class WaveField {
       const age = posMod(t - i * this.waveSpacing, this.setPeriod);
       const zCrest = this.zSpawn + age * this.waveSpeed;
 
-      const { dz, hollowShelf, bxPeel } = this._jacksPointState(zCrest);
+      const { dz, bombora, currentChannel, insideKelpWall, bxPeel } = this._catlinsFloorState(zCrest);
 
-      const crestWobble = Math.sin(bx * 0.046 - t * 0.34 + i * 1.8) * 0.56;
-      const wrapOffset = clamp((bx - (bxPeel - 5.0)) * 0.042, -4.6, 4.6) + crestWobble;
+      const crestWobble = Math.sin(bx * 0.048 - t * 0.36 + i * 1.8) * 0.68;
+      const wrapOffset = clamp((bx - (bxPeel - 5.0)) * 0.045, -4.8, 4.8) + crestWobble;
       const localZCrest = zCrest - wrapOffset;
       const u = worldZ - localZCrest;
 
-      if (u < -68.0 || u > 58.0) continue;
+      if (u < -70.0 || u > 60.0) continue;
 
       const entryEnv = smoothstep(this.zSpawn + 6.0, this.zSpawn + 24.0, zCrest);
-      const exitEnv = 1.0 - smoothstep(this.zFadeOut - 34.0, this.zFadeOut, zCrest);
+      const exitEnv = 1.0 - smoothstep(this.zFadeOut - 36.0, this.zFadeOut, zCrest);
       const lifeEnv = entryEnv * exitEnv;
       if (lifeEnv <= 0.001) continue;
 
       const shoal = smoothstep(-34.0, 12.0, dz);
       const p = bx - bxPeel;
-      const crestSpill = smoothstep(-2.4, 8.2, p) * shoal;
-      const pocket = Math.exp(-Math.pow((p + 4.2) / (14.4 * sizeStretch), 2.0)) * shoal;
-      const shoulderEnv = smoothstep(-136.0, -16.0, p);
+      const crestSpill = smoothstep(-2.6, 8.0, p) * shoal;
+      const pocket = Math.exp(-Math.pow((p + 4.4) / (14.8 * sizeStretch), 2.0)) * shoal;
+      const shoulderEnv = smoothstep(-138.0, -16.0, p);
 
-      const sectionPulse = (1.0 + 0.07 * Math.sin(bx * 0.088 - t * 0.54 + i * 2.1) * shoal) * (1.0 + 0.12 * hollowShelf);
-      let lineAmp = lerp(0.54, 1.0, shoulderEnv) * sectionPulse;
-      lineAmp += 0.20 * pocket;
-      lineAmp = lerp(lineAmp, 0.82, crestSpill * 0.58);
+      // Bombora surge -> sweeping channel breather -> racing inside kelp wall!
+      const floorMorph = 1.0 + 0.16 * bombora - 0.11 * currentChannel + 0.14 * insideKelpWall;
+      const sectionPulse = (1.0 + 0.08 * Math.sin(bx * 0.090 - t * 0.56 + i * 2.1) * shoal) * floorMorph;
+      let lineAmp = lerp(0.55, 1.0, shoulderEnv) * sectionPulse;
+      lineAmp += 0.19 * pocket;
+      lineAmp = lerp(lineAmp, 0.80, crestSpill * 0.60);
       const waveAmp = effHeight * lerp(0.50, 1.0, shoal) * lineAmp * lifeEnv;
 
-      let wFront = (lerp(9.2, 6.0, shoal) * sizeStretch) / steep;
-      wFront = lerp(wFront, (5.3 * sizeStretch) / steep, pocket * 0.56);
-      const wBack = 14.8 * sizeStretch;
+      const floorWidthScale = 1.0 - 0.10 * bombora + 0.20 * currentChannel - 0.12 * insideKelpWall;
+      let wFront = (lerp(9.6, 6.2, shoal) * sizeStretch * floorWidthScale) / steep;
+      wFront = lerp(wFront, (5.5 * sizeStretch * floorWidthScale) / steep, pocket * 0.55);
+      const wBack = 15.2 * sizeStretch;
       const width = lerp(wBack, wFront, smoothstep(-3.2, 3.2, u));
 
       const crestBell = Math.exp(-Math.pow(u / width, 2.0));
-      const troughDepth = 0.24 * clamp(steep, 0.98, 1.40);
-      const trough = -troughDepth * shoal * Math.exp(-Math.pow((u - 1.42 * wFront) / (0.92 * wFront), 2.0));
-      const peakLift = (0.13 * steep) * pocket * Math.exp(-Math.pow((u - 0.22 * sizeStretch) / (2.0 * sizeStretch / steep), 2.0));
-      const faceRib = Math.sin(bx * 0.21 - u * 0.34 + t * 1.28) * 0.042 * crestBell * shoal;
+      const troughDepth = 0.23 * clamp(steep, 0.96, 1.40) * (1.0 + 0.10 * bombora - 0.12 * currentChannel);
+      const trough = -troughDepth * shoal * Math.exp(-Math.pow((u - 1.46 * wFront) / (0.94 * wFront), 2.0));
+      const peakLift = (0.13 * steep) * pocket * Math.exp(-Math.pow((u - 0.24 * sizeStretch) / (2.1 * sizeStretch / steep), 2.0));
+      const faceRib = Math.sin(bx * 0.22 - u * 0.36 + t * 1.32) * 0.048 * crestBell * shoal;
 
       h += waveAmp * (crestBell + trough + peakLift) + faceRib;
 
-      // Keep the inside barrel floor clean & glassy so the parametric 3D glass arch frames the green room!
-      const foamWidth = (1.30 * sizeStretch) / Math.sqrt(steep);
-      const topBand = Math.exp(-Math.pow((u - 0.36 * sizeStretch / steep) / foamWidth, 2.0));
-      const spillFoam = smoothstep(2.0, 12.0, p) * (1.0 - smoothstep(18.0, 40.0, p)) * topBand * shoal * 0.82;
-      const trailLace = smoothstep(8.0, 22.0, p) * shoal * Math.exp(-Math.pow((u - 1.20 * sizeStretch / steep) / (foamWidth * 1.35), 2.0)) * 0.42;
+      const foamWidth = (1.40 * sizeStretch) / Math.sqrt(steep);
+      const topBand = Math.exp(-Math.pow((u - 0.38 * sizeStretch / steep) / foamWidth, 2.0));
+      const spillFoam = smoothstep(-5.0, 2.0, p) * (1.0 - smoothstep(14.0, 38.0, p)) * topBand * shoal * 0.86;
+      const trailLace = crestSpill * Math.exp(-Math.pow((u - 1.08 * sizeStretch / steep) / (foamWidth * 1.28), 2.0)) * 0.44;
       foam = Math.max(foam, Math.max(spillFoam, trailLace) * lifeEnv);
 
       const onFrontFace = smoothstep(-1.1, 1.7, u) * (1.0 - smoothstep(wFront * 1.12, wFront * 1.90, u));
-      const cleanFace = (1.0 - crestSpill * 0.10) * onFrontFace * shoal * lifeEnv * lineAmp;
+      const cleanFace = (1.0 - crestSpill * 0.14) * onFrontFace * shoal * lifeEnv * lineAmp;
       faceEnergy = Math.max(faceEnergy, cleanFace);
     }
 
@@ -265,10 +226,15 @@ export class WaveField {
     const dhdz = (hz - center.height) / eps;
     const normal = new THREE.Vector3(-dhdx, 1.0, -dhdz).normalize();
     const bdir = this.breakDirection;
+
+    // Genuine Southern Ocean longshore point current — surges through the mid-reef channel!
+    const { currentChannel } = this._catlinsFloorState(worldZ);
+    const longshoreCurrentX = -bdir * (0.45 + 1.35 * currentChannel);
+
     const waterVelocity = new THREE.Vector3(
-      -bdir * this.waveSpeed * 0.25 * center.faceEnergy,
+      longshoreCurrentX - bdir * this.waveSpeed * 0.25 * center.faceEnergy,
       0.0,
-      0.35 + this.waveSpeed * (0.48 * center.faceEnergy + 0.65 * center.foam)
+      0.38 + this.waveSpeed * (0.48 * center.faceEnergy + 0.66 * center.foam)
     );
     return {
       height: center.height,
@@ -288,9 +254,9 @@ export class WaveField {
       const age = posMod(t - i * this.waveSpacing, this.setPeriod);
       const zCrest = this.zSpawn + age * this.waveSpeed;
       if (zCrest < -30.0 || zCrest > this.zFadeOut - 8.0) continue;
-      const { dz, bxPeel } = this._jacksPointState(zCrest);
+      const { dz, bxPeel } = this._catlinsFloorState(zCrest);
       const shoal = smoothstep(-34.0, 12.0, dz);
-      const exitEnv = 1.0 - smoothstep(this.zFadeOut - 34.0, this.zFadeOut, zCrest);
+      const exitEnv = 1.0 - smoothstep(this.zFadeOut - 36.0, this.zFadeOut, zCrest);
       const env = shoal * exitEnv;
       if (env > 0.14) {
         points.push({ x: bxPeel * bdir, z: zCrest, height: effHeight * env, env });

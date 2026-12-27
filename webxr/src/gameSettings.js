@@ -7,10 +7,10 @@ import { BOARD_QUIVER, getBoardSpec } from './boardQuiver.js';
  * - 10-board universal SURF VR quiver (defaults to 6'6" Step-Up Quad)
  */
 export const WAVE_PRESETS = [
-  { name: 'Nor\'west Peel (2.2m)', scale: 0.76, steepness: 1.08 },
-  { name: 'Jacks Point (2.9m)', scale: 1.00, steepness: 1.18 },
-  { name: 'Roaring Forty (3.8m)', scale: 1.31, steepness: 1.24 },
-  { name: 'Southern Bomb (5.0m)', scale: 1.72, steepness: 1.30 },
+  { name: 'Curio Bay (2.2m)', scale: 0.72, steepness: 1.06 },
+  { name: 'Catlins Bombora (3.1m)', scale: 1.00, steepness: 1.16 },
+  { name: 'Sou\'west Swell (4.2m)', scale: 1.35, steepness: 1.22 },
+  { name: 'Roaring 40s Bomb (5.6m)', scale: 1.80, steepness: 1.28 },
 ];
 
 export class GameSettings {

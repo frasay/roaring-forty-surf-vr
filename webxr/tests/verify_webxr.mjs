@@ -3,48 +3,47 @@ import { GameSettings } from '../src/gameSettings.js';
 import { WaveField } from '../src/waveField.js';
 import { SupBoard } from '../src/supBoard.js';
 
-function testJacksPointReefAndBarrelWaves() {
+function testCatlinsBomboraAndLongshoreCurrent() {
   const settings = new GameSettings();
   assert.equal(settings.breakDirection, 1.0, 'Expected Right-Hander default');
   assert.equal(settings.defaultBoardId, 'quad-66', 'Expected 6\'6" Step-Up Quad default');
   const wf = new WaveField(settings);
-  assert.equal(wf.zFadeOut, 232.0, 'Expected 232m Jacks Point reef run');
+  assert.equal(wf.zFadeOut, 248.0, 'Expected 248m Catlins bombora-to-kelp run');
 
   const pts0 = wf.getActivePeelPoints(14.0);
   const pts1 = wf.getActivePeelPoints(16.0);
-  assert.ok(pts0.length > 0 && pts1.length > 0, 'Expected active Jacks Point peel points');
+  assert.ok(pts0.length > 0 && pts1.length > 0, 'Expected active Catlins peel points');
   const dx = pts1[0].x - pts0[0].x;
   const dz = pts1[0].z - pts0[0].z;
-  assert.ok(dz > 10.5, `Expected Southern Ocean swell advance (got dz=${dz.toFixed(2)})`);
+  assert.ok(dz > 11.0, `Expected powerful Southern Ocean swell advance (got dz=${dz.toFixed(2)})`);
   assert.ok(dx < -12.0, `Expected Right-Hander peel moving toward -X (got dx=${dx.toFixed(2)})`);
 
-  // Verify dark basalt reef shelf (< 1.8m) vs deep Southern Ocean (> 13m)
-  const reefDepth = wf.sampleReefDepth(20.0, 20.0);
-  const oceanDepth = wf.sampleReefDepth(-50.0, -32.0);
-  assert.ok(reefDepth < 1.8, `Expected shallow dark basalt reef < 1.8m (got ${reefDepth.toFixed(2)}m)`);
-  assert.ok(oceanDepth > 13.0, `Expected deep Southern Ocean > 13m (got ${oceanDepth.toFixed(2)}m)`);
+  // Verify 3-stage Catlins floor: shallow outer bombora (< 1.8m) -> deeper sweeping current channel (> 2.8m) -> shallow inside kelp reef (< 1.8m)
+  const bomboraDepth = wf.sampleReefDepth(20.0, 26.0 + wf.reefOriginZ);
+  const channelDepth = wf.sampleReefDepth(20.0, 98.0 + wf.reefOriginZ);
+  const insideKelpDepth = wf.sampleReefDepth(20.0, 174.0 + wf.reefOriginZ);
+  assert.ok(bomboraDepth < 1.8, `Expected shallow outer bombora < 1.8m (got ${bomboraDepth.toFixed(2)}m)`);
+  assert.ok(channelDepth > 2.8, `Expected deeper current channel > 2.8m (got ${channelDepth.toFixed(2)}m)`);
+  assert.ok(insideKelpDepth < 1.8, `Expected shallow inside kelp wall < 1.8m (got ${insideKelpDepth.toFixed(2)}m)`);
 
-  // Verify active parametric 3D glass barrel waves & barrel zone detection
-  const barrels = wf.getActiveBarrelWaves(15.0);
-  assert.ok(barrels.length > 0, 'Expected active parametric glass barrel waves');
-  const b0 = barrels[0];
-  const inside = wf.sampleBarrelZone((b0.bxPeel + 5.0) * b0.bdir, b0.zCrest + 1.5, 15.0);
-  assert.equal(inside.inBarrel, true, 'Expected surfer tucked behind lip to register inBarrel = true');
-  console.log(`PASS 1: Jacks Point reef & glass barrel zone (reef=${reefDepth.toFixed(2)}m vs deep=${oceanDepth.toFixed(2)}m, tubeH=${b0.tubeHeight.toFixed(2)}m)`);
+  // Verify genuine Southern Ocean longshore current in the mid-reef channel
+  const chSample = wf.sampleFull(0.0, 98.0 + wf.reefOriginZ, 15.0);
+  assert.ok(chSample.waterVelocity.x < -1.2, `Expected strong longshore current sweep (got vx=${chSample.waterVelocity.x.toFixed(2)})`);
+  console.log(`PASS 1: Catlins 3-stage floor & current (bombora=${bomboraDepth.toFixed(2)}m -> channel=${channelDepth.toFixed(2)}m -> kelp=${insideKelpDepth.toFixed(2)}m, currentVx=${chSample.waterVelocity.x.toFixed(2)})`);
 }
 
-function testCleanBarrelFloorFace() {
+function testCleanSouthernOceanFace() {
   const settings = new GameSettings();
   const wf = new WaveField(settings);
   const pts = wf.getActivePeelPoints(15.0);
   const p = pts[0];
   const sample = wf.evaluateRaw(p.x - 10.0, p.z + 4.0, 15.0);
-  assert.ok(sample.foam < 0.14, `Expected glassy offshore barrel face foam < 0.14 (got ${sample.foam.toFixed(3)})`);
+  assert.ok(sample.foam < 0.14, `Expected clean offshore-groomed face foam < 0.14 (got ${sample.foam.toFixed(3)})`);
   assert.ok(sample.faceEnergy > 0.35, `Expected strong face energy > 0.35 (got ${sample.faceEnergy.toFixed(3)})`);
-  console.log(`PASS 2: Glassy offshore barrel floor (foam=${sample.foam.toFixed(3)}, energy=${sample.faceEnergy.toFixed(2)})`);
+  console.log(`PASS 2: Storm-cleared Southern Ocean face (foam=${sample.foam.toFixed(3)}, energy=${sample.faceEnergy.toFixed(2)})`);
 }
 
-function testQuadDropInAndBarrelRide() {
+function testQuadDropInAndBomboraRide() {
   const settings = new GameSettings();
   const wf = new WaveField(settings);
   const board = new SupBoard(wf, null, settings);
@@ -57,9 +56,9 @@ function testQuadDropInAndBarrelRide() {
     maxSpeed = Math.max(maxSpeed, board.velocity.length());
   }
   const travel = board.position.distanceTo(startPos);
-  assert.ok(maxSpeed > 8.5, `Expected fast 6'6" Quad speed > 8.5 m/s (got ${maxSpeed.toFixed(2)})`);
-  assert.ok(travel > 28.0, `Expected long Jacks Point travel > 28m (got ${travel.toFixed(2)}m)`);
-  console.log(`PASS 3: 6'6" Quad drop-in & barrel ride (maxSpeed=${maxSpeed.toFixed(2)} m/s, travel=${travel.toFixed(2)}m)`);
+  assert.ok(maxSpeed > 8.8, `Expected fast 6'6" Quad speed > 8.8 m/s (got ${maxSpeed.toFixed(2)})`);
+  assert.ok(travel > 28.0, `Expected long Catlins travel > 28m (got ${travel.toFixed(2)}m)`);
+  console.log(`PASS 3: 6'6" Quad bombora drop-in & ride (maxSpeed=${maxSpeed.toFixed(2)} m/s, travel=${travel.toFixed(2)}m)`);
 }
 
 function testTriggerStallAndTrim() {
@@ -110,13 +109,13 @@ function testQuiverHotSwapAndPresets() {
   settings.wavePresetIndex = 3;
   const pts3 = wf.getActivePeelPoints(15.0);
   const hMax = wf.sampleHeight(pts3[0].x - 5.0, pts3[0].z, 15.0);
-  assert.ok(hMax > hSmall * 2.0, `Expected Southern Bomb (${hMax.toFixed(2)}m) >> Nor'west Peel (${hSmall.toFixed(2)}m)`);
+  assert.ok(hMax > hSmall * 2.1, `Expected Roaring 40s Bomb (${hMax.toFixed(2)}m) >> Curio Bay (${hSmall.toFixed(2)}m)`);
   console.log(`PASS 5: Quiver hot-swap & preset scaling (${hSmall.toFixed(2)}m -> ${hMax.toFixed(2)}m)`);
 }
 
-testJacksPointReefAndBarrelWaves();
-testCleanBarrelFloorFace();
-testQuadDropInAndBarrelRide();
+testCatlinsBomboraAndLongshoreCurrent();
+testCleanSouthernOceanFace();
+testQuadDropInAndBomboraRide();
 testTriggerStallAndTrim();
 testQuiverHotSwapAndPresets();
-console.log('ALL ROARING FORTY TESTS PASSED');
+console.log('ALL ROARING FORTY CATLINS TESTS PASSED');

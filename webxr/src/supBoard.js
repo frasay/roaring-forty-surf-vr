@@ -412,19 +412,10 @@ export class SupBoard {
       this.settings.pumpBoost = this.pumpBoost;
       this.settings.balanceStability = this._balance;
       if (speed > this.settings.topSpeedMps) this.settings.topSpeedMps = speed;
-      const barrelInfo = (this.isRidingWave && this.waveField.sampleBarrelZone)
-        ? this.waveField.sampleBarrelZone(pos.x, pos.z)
-        : { inBarrel: false };
-      this.isInBarrel = barrelInfo.inBarrel;
-
       if (this.isWipedOut) {
         this.settings.rideState = 'WIPEOUT';
-      } else if (this.isRidingWave && this.isInBarrel) {
-        this.settings.rideState = 'GREEN ROOM!';
-        this.settings.currentRideTime += delta;
-        this.settings.currentRideDistance += pos.distanceTo(this._lastFramePos);
       } else if (this.isRidingWave && this.pumpBoost > 0.42) {
-        this.settings.rideState = 'DRIVING!';
+        this.settings.rideState = 'CHARGING!';
         this.settings.currentRideTime += delta;
         this.settings.currentRideDistance += pos.distanceTo(this._lastFramePos);
       } else if (this.isRidingWave) {

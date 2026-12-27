@@ -112,25 +112,25 @@ export class CoastalEnvironment {
           vec3 d = normalize(v_dir);
           float up = clamp(d.y, 0.0, 1.0);
 
-          // Late-afternoon Canterbury Nor'wester Gold sky (warm amber-parchment horizon -> dusty slate-azure mid -> deep Southern blue zenith)
-          vec3 sky_zenith = vec3(0.18, 0.34, 0.48);
-          vec3 sky_mid = vec3(0.56, 0.64, 0.70);
-          vec3 sky_horiz = vec3(0.90, 0.78, 0.64);
+          // Storm-cleared Catlins Southland 46°S sky (silver-gold sunbeam horizon -> slate-blue storm mid -> deep Southern zenith)
+          vec3 sky_zenith = vec3(0.14, 0.24, 0.34);
+          vec3 sky_mid = vec3(0.42, 0.48, 0.54);
+          vec3 sky_horiz = vec3(0.84, 0.78, 0.68);
           vec3 col = mix(sky_horiz, sky_mid, smoothstep(0.0, 0.28, up));
           col = mix(col, sky_zenith, smoothstep(0.24, 0.86, up));
 
-          // Wispy Canterbury nor'wester arch clouds
-          vec2 cloud_uv = d.xz / (max(d.y, 0.08) + 0.18) * 1.12 + vec2(u_time * 0.007, 0.0);
+          // Dramatic Southern Ocean cumulus clouds clearing into silver-gold breaks
+          vec2 cloud_uv = d.xz / (max(d.y, 0.08) + 0.18) * 1.14 + vec2(u_time * 0.008, 0.0);
           float c1 = vnoise(cloud_uv);
           float c2 = vnoise(cloud_uv * 2.4 + vec2(4.1, 1.7));
           float c_val = c1 * 0.65 + c2 * 0.35;
-          float cloud_body = smoothstep(0.56, 0.82, c_val) * smoothstep(0.07, 0.26, d.y);
-          col = mix(col, vec3(0.98, 0.90, 0.78), cloud_body * 0.36);
+          float cloud_body = smoothstep(0.52, 0.82, c_val) * smoothstep(0.07, 0.26, d.y);
+          col = mix(col, vec3(0.88, 0.84, 0.76), cloud_body * 0.34);
 
-          // Warm late-afternoon sun glow ahead-left across the Southern Ocean (no harsh disc)
+          // Silver-gold storm-break sunbeam glow ahead-left over the open Southern Ocean
           float sun_dot = max(dot(d, normalize(u_sun_dir)), 0.0);
-          float sun_glow = pow(sun_dot, 4.4) * 0.38;
-          col = mix(col, vec3(1.0, 0.88, 0.66), clamp(sun_glow, 0.0, 0.52));
+          float sun_glow = pow(sun_dot, 4.2) * 0.42;
+          col = mix(col, vec3(1.0, 0.94, 0.80), clamp(sun_glow, 0.0, 0.55));
 
           gl_FragColor = vec4(clamp(col, 0.04, 1.0), 1.0);
         }
@@ -139,9 +139,9 @@ export class CoastalEnvironment {
     this._skyMesh = new THREE.Mesh(skyGeo, skyMat);
     this._horizonGroup.add(this._skyMesh);
 
-    this.group.add(new THREE.HemisphereLight(0xfce7c8, 0x123e42, 1.18));
-    const sun = new THREE.DirectionalLight(0xffe2ac, 1.56);
-    sun.position.set(-54, 21, 82);
+    this.group.add(new THREE.HemisphereLight(0xf2eadc, 0x0e343a, 1.15));
+    const sun = new THREE.DirectionalLight(0xfff0cc, 1.54);
+    sun.position.set(-56, 20, 80);
     this.group.add(sun);
   }
 
@@ -160,10 +160,10 @@ export class CoastalEnvironment {
 
     const bdir = this.settings ? this.settings.breakDirection : 1.0;
 
-    // Late-afternoon Canterbury Nor'wester Gold light angled ahead-left
-    inkSharedUniforms.u_sun_dir.value.set(-0.54, 0.21, 0.815).normalize();
-    inkSharedUniforms.u_sunset_mix.value = 0.24;
-    inkSharedUniforms.u_haze_color.value.set(0xe0c9a8);
+    // Storm-cleared silver-gold light breaking ahead-left over the Southern Ocean
+    inkSharedUniforms.u_sun_dir.value.set(-0.56, 0.20, 0.804).normalize();
+    inkSharedUniforms.u_sunset_mix.value = 0.18;
+    inkSharedUniforms.u_haze_color.value.set(0xd2c8b8);
 
     this._buildLayeredMatteHorizon();
     this._buildOffshoreBuoy(bdir);
@@ -173,7 +173,7 @@ export class CoastalEnvironment {
   _buildLayeredMatteHorizon() {
     if (!this._sfMatteTex && typeof document !== 'undefined') {
       const loader = new THREE.TextureLoader();
-      this._sfMatteTex = loader.load('./jacks-point-matte.jpg');
+      this._sfMatteTex = loader.load('./catlins-matte.jpg');
       this._sfMatteTex.colorSpace = THREE.SRGBColorSpace;
       this._sfMatteTex.wrapS = THREE.ClampToEdgeWrapping;
       this._sfMatteTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -183,7 +183,7 @@ export class CoastalEnvironment {
       this._sfMatteTex.anisotropy = 4;
     }
 
-    // --- LAYER 1 (Infinity-locked, r = 435m): Open Southern Ocean left, Jacks Point lighthouse & Southern Alps right ---
+    // --- LAYER 1 (Infinity-locked, r = 435m): Open Southern Ocean left, Catlins basalt cliffs, sea stacks & sunbeams right ---
     const thetaLength = Math.PI * 1.06;
     const thetaStart = -thetaLength * 0.5;
     const farGeo = new THREE.CylinderGeometry(435, 435, 118, 72, 1, true, thetaStart, thetaLength);
@@ -194,7 +194,7 @@ export class CoastalEnvironment {
       uniforms: {
         u_map: { value: this._sfMatteTex },
         u_time: inkSharedUniforms.u_time,
-        u_haze_color: { value: new THREE.Color(0xe0c9a8) },
+        u_haze_color: { value: new THREE.Color(0xd2c8b8) },
       },
       vertexShader: /* glsl */ `
         varying vec2 v_uv;
@@ -214,13 +214,13 @@ export class CoastalEnvironment {
           vec2 uv = vec2(1.0 - v_uv.x, v_uv.y);
           vec3 tex = texture2D(u_map, uv).rgb;
 
-          // Subtle Canterbury nor'wester golden haze preserving the Jacks Point lighthouse & distant snowy Alps
-          float low_mist = (1.0 - smoothstep(0.42, 0.66, uv.y)) * 0.13;
-          vec3 col = mix(tex, u_haze_color, clamp(0.12 + low_mist, 0.0, 0.32));
+          // Subtle Southern Ocean sea-spray haze preserving the Catlins cliffs, sea stacks & storm-break sunbeams
+          float low_mist = (1.0 - smoothstep(0.40, 0.65, uv.y)) * 0.13;
+          vec3 col = mix(tex, u_haze_color, clamp(0.11 + low_mist, 0.0, 0.30));
 
           float edge_x = smoothstep(0.0, 0.06, v_uv.x) * (1.0 - smoothstep(0.88, 1.0, v_uv.x));
-          // Crop cleanly right at the Jacks Point waterline (v_uv.y ~ 0.435)
-          float edge_bot = smoothstep(0.422, 0.454, v_uv.y);
+          // Crop cleanly right at the Catlins waterline (v_uv.y ~ 0.415)
+          float edge_bot = smoothstep(0.402, 0.434, v_uv.y);
           float edge_top = 1.0 - smoothstep(0.78, 0.98, v_uv.y);
           float alpha = edge_x * edge_bot * edge_top;
 
@@ -230,7 +230,7 @@ export class CoastalEnvironment {
       `,
     });
     const farMesh = new THREE.Mesh(farGeo, farMat);
-    farMesh.position.set(0, 7.7, 0);
+    farMesh.position.set(0, 10.0, 0);
     farMesh.frustumCulled = false;
     farMesh.renderOrder = -3;
     this._horizonGroup.add(farMesh);
