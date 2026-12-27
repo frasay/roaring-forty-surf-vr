@@ -154,12 +154,14 @@ export class WaveField {
 
       const { dz, bombora, currentChannel, insideKelpWall, bxPeel } = this._catlinsFloorState(zCrest);
 
-      const crestWobble = Math.sin(bx * 0.048 - t * 0.36 + i * 1.8) * 0.68;
-      const wrapOffset = clamp((bx - (bxPeel - 5.0)) * 0.045, -4.8, 4.8) + crestWobble;
+      const crestWobble =
+        Math.sin(bx * 0.042 - t * 0.34 + i * 1.8) * 0.72 +
+        Math.cos(bx * 0.095 + t * 0.26 - i * 1.1) * 0.34;
+      const wrapOffset = clamp((bx - (bxPeel - 5.0)) * 0.046, -5.2, 5.2) + crestWobble;
       const localZCrest = zCrest - wrapOffset;
       const u = worldZ - localZCrest;
 
-      if (u < -70.0 || u > 60.0) continue;
+      if (u < -72.0 || u > 62.0) continue;
 
       const entryEnv = smoothstep(this.zSpawn + 6.0, this.zSpawn + 24.0, zCrest);
       const exitEnv = 1.0 - smoothstep(this.zFadeOut - 36.0, this.zFadeOut, zCrest);
@@ -169,28 +171,29 @@ export class WaveField {
       const shoal = smoothstep(-34.0, 12.0, dz);
       const p = bx - bxPeel;
       const crestSpill = smoothstep(-2.6, 8.0, p) * shoal;
-      const pocket = Math.exp(-Math.pow((p + 4.4) / (14.8 * sizeStretch), 2.0)) * shoal;
+      const pocket = Math.exp(-Math.pow((p + 4.4) / (16.0 * sizeStretch), 2.0)) * shoal;
       const shoulderEnv = smoothstep(-138.0, -16.0, p);
 
-      // Bombora surge -> sweeping channel breather -> racing inside kelp wall!
-      const floorMorph = 1.0 + 0.16 * bombora - 0.11 * currentChannel + 0.14 * insideKelpWall;
-      const sectionPulse = (1.0 + 0.08 * Math.sin(bx * 0.090 - t * 0.56 + i * 2.1) * shoal) * floorMorph;
+      // Smooth bombora surge -> sweeping channel breather -> fluid inside kelp wall
+      const floorMorph = 1.0 + 0.12 * bombora - 0.10 * currentChannel + 0.11 * insideKelpWall;
+      const sectionPulse = (1.0 + 0.07 * Math.sin(bx * 0.082 - t * 0.50 + i * 2.1) * shoal) * floorMorph;
       let lineAmp = lerp(0.55, 1.0, shoulderEnv) * sectionPulse;
-      lineAmp += 0.19 * pocket;
+      lineAmp += 0.16 * pocket;
       lineAmp = lerp(lineAmp, 0.80, crestSpill * 0.60);
       const waveAmp = effHeight * lerp(0.50, 1.0, shoal) * lineAmp * lifeEnv;
 
-      const floorWidthScale = 1.0 - 0.10 * bombora + 0.20 * currentChannel - 0.12 * insideKelpWall;
-      let wFront = (lerp(9.6, 6.2, shoal) * sizeStretch * floorWidthScale) / steep;
-      wFront = lerp(wFront, (5.5 * sizeStretch * floorWidthScale) / steep, pocket * 0.55);
-      const wBack = 15.2 * sizeStretch;
-      const width = lerp(wBack, wFront, smoothstep(-3.2, 3.2, u));
+      // Broad, silky liquid face profile (no sharp box crease!)
+      const floorWidthScale = 1.0 - 0.08 * bombora + 0.18 * currentChannel - 0.09 * insideKelpWall;
+      let wFront = (lerp(11.4, 7.6, shoal) * sizeStretch * floorWidthScale) / steep;
+      wFront = lerp(wFront, (6.8 * sizeStretch * floorWidthScale) / steep, pocket * 0.50);
+      const wBack = 16.4 * sizeStretch;
+      const width = lerp(wBack, wFront, smoothstep(-6.5, 6.5, u));
 
       const crestBell = Math.exp(-Math.pow(u / width, 2.0));
-      const troughDepth = 0.23 * clamp(steep, 0.96, 1.40) * (1.0 + 0.10 * bombora - 0.12 * currentChannel);
-      const trough = -troughDepth * shoal * Math.exp(-Math.pow((u - 1.46 * wFront) / (0.94 * wFront), 2.0));
-      const peakLift = (0.13 * steep) * pocket * Math.exp(-Math.pow((u - 0.24 * sizeStretch) / (2.1 * sizeStretch / steep), 2.0));
-      const faceRib = Math.sin(bx * 0.22 - u * 0.36 + t * 1.32) * 0.048 * crestBell * shoal;
+      const troughDepth = 0.21 * clamp(steep, 0.94, 1.32) * (1.0 + 0.08 * bombora - 0.10 * currentChannel);
+      const trough = -troughDepth * shoal * Math.exp(-Math.pow((u - 1.48 * wFront) / (1.05 * wFront), 2.0));
+      const peakLift = (0.10 * steep) * pocket * Math.exp(-Math.pow((u - 0.30 * sizeStretch) / (2.7 * sizeStretch / steep), 2.0));
+      const faceRib = Math.sin(bx * 0.19 - u * 0.30 + t * 1.24) * 0.052 * crestBell * shoal;
 
       h += waveAmp * (crestBell + trough + peakLift) + faceRib;
 

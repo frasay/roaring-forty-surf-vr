@@ -54,12 +54,14 @@ OceanEval evaluate_ocean_3d(float world_x, float world_z, float t) {
     float inside_kelp = smoothstep(126.0, 174.0, dz_rc);
     float bx_peel = (u_reef_origin.x - 5.0) - dz_rc / u_reef_slope + 6.5 * bombora + 9.0 * current_channel - 13.0 * inside_kelp;
 
-    float crest_wobble = sin(bx * 0.048 - t * 0.36 + fi * 1.8) * 0.68;
-    float wrap_offset = clamp((bx - (bx_peel - 5.0)) * 0.045, -4.8, 4.8) + crest_wobble;
+    float crest_wobble =
+      sin(bx * 0.042 - t * 0.34 + fi * 1.8) * 0.72 +
+      cos(bx * 0.095 + t * 0.26 - fi * 1.1) * 0.34;
+    float wrap_offset = clamp((bx - (bx_peel - 5.0)) * 0.046, -5.2, 5.2) + crest_wobble;
     float local_z_crest = z_crest - wrap_offset;
     float u = world_z - local_z_crest;
 
-    if (u < -70.0 || u > 60.0) continue;
+    if (u < -72.0 || u > 62.0) continue;
 
     float entry_env = smoothstep(u_z_spawn + 6.0, u_z_spawn + 24.0, z_crest);
     float exit_env = 1.0 - smoothstep(u_z_fade_out - 36.0, u_z_fade_out, z_crest);
@@ -69,27 +71,27 @@ OceanEval evaluate_ocean_3d(float world_x, float world_z, float t) {
     float shoal = smoothstep(-34.0, 12.0, dz_rc);
     float p = bx - bx_peel;
     float crest_spill = smoothstep(-2.6, 8.0, p) * shoal;
-    float pocket = exp(-pow((p + 4.4) / (14.8 * size_stretch), 2.0)) * shoal;
+    float pocket = exp(-pow((p + 4.4) / (16.0 * size_stretch), 2.0)) * shoal;
     float shoulder_env = smoothstep(-138.0, -16.0, p);
 
-    float floor_morph = 1.0 + 0.16 * bombora - 0.11 * current_channel + 0.14 * inside_kelp;
-    float section_pulse = (1.0 + 0.08 * sin(bx * 0.090 - t * 0.56 + fi * 2.1) * shoal) * floor_morph;
+    float floor_morph = 1.0 + 0.12 * bombora - 0.10 * current_channel + 0.11 * inside_kelp;
+    float section_pulse = (1.0 + 0.07 * sin(bx * 0.082 - t * 0.50 + fi * 2.1) * shoal) * floor_morph;
     float line_amp = mix(0.55, 1.0, shoulder_env) * section_pulse;
-    line_amp += 0.19 * pocket;
+    line_amp += 0.16 * pocket;
     line_amp = mix(line_amp, 0.80, crest_spill * 0.60);
     float wave_amp = u_base_height * mix(0.50, 1.0, shoal) * line_amp * life_env;
 
-    float floor_width_scale = 1.0 - 0.10 * bombora + 0.20 * current_channel - 0.12 * inside_kelp;
-    float w_front = (mix(9.6, 6.2, shoal) * size_stretch * floor_width_scale) / steep;
-    w_front = mix(w_front, (5.5 * size_stretch * floor_width_scale) / steep, pocket * 0.55);
-    float w_back = 15.2 * size_stretch;
-    float width = mix(w_back, w_front, smoothstep(-3.2, 3.2, u));
+    float floor_width_scale = 1.0 - 0.08 * bombora + 0.18 * current_channel - 0.09 * inside_kelp;
+    float w_front = (mix(11.4, 7.6, shoal) * size_stretch * floor_width_scale) / steep;
+    w_front = mix(w_front, (6.8 * size_stretch * floor_width_scale) / steep, pocket * 0.50);
+    float w_back = 16.4 * size_stretch;
+    float width = mix(w_back, w_front, smoothstep(-6.5, 6.5, u));
 
     float crest_bell = exp(-pow(u / width, 2.0));
-    float trough_depth = 0.23 * clamp(steep, 0.96, 1.40) * (1.0 + 0.10 * bombora - 0.12 * current_channel);
-    float trough = -trough_depth * shoal * exp(-pow((u - 1.46 * w_front) / (0.94 * w_front), 2.0));
-    float peak_lift = (0.13 * steep) * pocket * exp(-pow((u - 0.24 * size_stretch) / (2.1 * size_stretch / steep), 2.0));
-    float face_rib = sin(bx * 0.22 - u * 0.36 + t * 1.32) * 0.048 * crest_bell * shoal;
+    float trough_depth = 0.21 * clamp(steep, 0.94, 1.32) * (1.0 + 0.08 * bombora - 0.10 * current_channel);
+    float trough = -trough_depth * shoal * exp(-pow((u - 1.48 * w_front) / (1.05 * w_front), 2.0));
+    float peak_lift = (0.10 * steep) * pocket * exp(-pow((u - 0.30 * size_stretch) / (2.7 * size_stretch / steep), 2.0));
+    float face_rib = sin(bx * 0.19 - u * 0.30 + t * 1.24) * 0.052 * crest_bell * shoal;
 
     h += wave_amp * (crest_bell + trough + peak_lift) + face_rib;
     dz_total += crest_bell * shoal * life_env * 0.44 * clamp(wave_amp / 2.9, 0.5, 1.6);
@@ -273,7 +275,7 @@ export class OceanMesh {
     this.group = new THREE.Group();
     this.gridSegments = 176;
     this.halfExtent = 280.0;
-    this.snapStep = 2.0;
+    this.snapStep = 1.0;
 
     let normalTex = null;
     if (typeof document !== 'undefined') {
@@ -325,11 +327,11 @@ export class OceanMesh {
 
     let ptr = 0;
     for (let iz = 0; iz <= n; iz++) {
-      const fz = iz / n;
-      const z = (fz - 0.5) * 2.0 * this.halfExtent;
+      const tz = (iz / n - 0.5) * 2.0;
+      const z = (0.26 * tz + 0.74 * tz * tz * tz) * this.halfExtent;
       for (let ix = 0; ix <= n; ix++) {
-        const fx = ix / n;
-        const x = (fx - 0.5) * 2.0 * this.halfExtent;
+        const tx = (ix / n - 0.5) * 2.0;
+        const x = (0.26 * tx + 0.74 * tx * tx * tx) * this.halfExtent;
         positions[ptr++] = x;
         positions[ptr++] = 0.0;
         positions[ptr++] = z;

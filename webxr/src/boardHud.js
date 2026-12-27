@@ -152,7 +152,7 @@ export class BoardHud {
       `Point Peel:     ${breakStr}`,
       `Arm Carve Sens: ${carveStr}`,
       `Horizon Tilt:   ${tiltStr}`,
-      `Kiwi Roots Dub: ${songStr}`,
+      `Kiwi Acoustic:  ${songStr}`,
       `Master Sound:   ${soundStr}`,
       `Board Quiver:   ${this.settings.getBoardSpec ? this.settings.getBoardSpec().shortName : 'Default'}`,
       'Close Menu',
